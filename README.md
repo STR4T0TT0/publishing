@@ -1,54 +1,30 @@
-# STR4T0TT0 Publishing Platform
+# STR4T0TT0
 
-An editorial publishing platform for strategic intelligence on AI, cybersecurity, and crypto.
+Infrastructure. Security. Engineering.
 
-## Purpose
+I write each page once in plain text. Open its URL in a browser for HTML
+with clickable links, or use `curl` to read the original UTF-8 text.
 
-STR4T0TT0 explores how digital systems become strategic risk: where power concentrates, risk reprices, and decision-makers lose or regain optionality.
+- [Architecture](content/architecture/en.txt) · [Version française](content/architecture/fr.txt) — Why I built the site this way and what I gave up.
+- [Reference](content/reference.txt) — A single page for testing multilingual text, charts and network diagrams.
 
-## Stack
+## Preview locally
 
-- Astro framework
-- MDX
-- Cloudflare Pages
-- TypeScript
-- Custom bilingual routing
-- Git-based editorial workflow
+From the repository root, use Python 3 to rebuild `public/` and Node.js
+with npm to run Cloudflare Pages locally.
 
-## Current status
+```sh
+python3 build.py
+npx wrangler@4.177.0 pages dev public --ip 127.0.0.1 --port 8000 --compatibility-date=2026-12-17
+```
 
-Implemented in this staging version :
-- EN/FR routing
-- Category pages
-- Article pages
-- MDX content
-- SEO metadata
-- Open Graph images
-- Cloudflare Pages deployment
-- Cloudflare Access staging protection
+Open [Reference](http://127.0.0.1:8000/reference/) in a browser, then try the same URL in another terminal.
 
-## Content model
-
-Articles use:
-
-- metadata in `src/data/articles.ts`
-- body content in `src/content/articles/*.mdx`
-- media assets in `public/images/articles/[category]/[article-slug]/`
-
-## Image convention
-
-```text
-public/images/articles/[category]/[article-slug]/
-[category]-[image-topic]-[lang]-[image-type].webp
+```sh
+curl -fsS http://127.0.0.1:8000/reference/
 ```
 
 ## License
 
-This repository uses a mixed licensing model:
-
-- Source code is released under the MIT License.
-- Editorial content, articles, visual assets, logos, and STR4T0TT0 brand assets are not licensed under MIT.
-- STR4T0TT0 content and brand assets are © STR4T0TT0. All rights reserved unless explicitly stated otherwise.
-- Public references, excerpts, and screenshots are allowed with clear attribution to STR4T0TT0 and a link to the original repository or website.
-
-The STR4T0TT0 name, logo, and visual identity may not be reused as a trademark, brand identity, or endorsement signal without permission.
+[MIT](LICENSE) covers `build.py`, `functions/_middleware.js` and `_headers`.
+I reserve all rights to my original writing, diagrams and the STR4T0TT0 logo.

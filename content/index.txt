@@ -1,0 +1,46 @@
+ ▄█████ ▄██████ ██████▄ ▄█   ██ ▄██████ ▄█████▄ ▄██████ ▄██████ ▄█████▄
+██        ▐█▌   ██   ██ ██   ██   ▐█▌   ██   ██   ▐█▌     ▐█▌   ██   ██
+██        ▐█▌   ██   ██ ██   ██   ▐█▌   ██  ╱██   ▐█▌     ▐█▌   ██  ╱██
+▀█████▄   ▐█▌   ██████▀ ▀██████   ▐█▌   ██ ╱ ██   ▐█▌     ▐█▌   ██ ╱ ██
+     ██   ▐█▌   ██ ██▄       ██   ▐█▌   ██╱  ██   ▐█▌     ▐█▌   ██╱  ██
+     ██   ▐█▌   ██  ██▄      ██   ▐█▌   ██   ██   ▐█▌     ▐█▌   ██   ██
+█████▀    ▐█▌   ██   ██      ██   ▐█▌   ▀█████▀   ▐█▌     ▐█▌   ▀█████▀
+
+Infrastructure. Security. Engineering.
+
+I manage infrastructure.
+I still build things.
+
+----------------------------------------
+
+DESCRIPTION
+
+    I document what I build,
+    what I test, what breaks,
+    and what I learn along the way.
+
+----------------------------------------
+
+USAGE
+
+    Open a path in your browser or
+    pass the same URL to curl.
+
+    curl {{PUBLIC_SITE_URL}}/
+
+----------------------------------------
+
+CONTENTS
+
+    /reference/
+    Test Unicode, charts and diagrams.
+
+    /en/architecture/
+    How I built this site and why.
+
+    /fr/architecture/
+    Mes choix techniques en français.
+
+----------------------------------------
+
+STR4T0TT0  /  Version 0.1.0

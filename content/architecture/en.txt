@@ -1,0 +1,227 @@
+STR4T0TT0 / Architecture
+============================================================
+
+What happens when you remove everything you assume you need?
+
+I was spending more time on page design than on technical
+research and writing. That gave me a reason to start over.
+Curiosity gave me a question to test. If I gave up the
+framework, the CMS and the vendor-specific editing tools,
+what would I actually miss?
+
+Reading from the shell
+------------------------------------------------------------
+
+When I already know the URL, the terminal can be the
+shortest route to the line I need. During local testing,
+I can check the version without leaving my SSH session.
+
+    curl -fsS http://127.0.0.1:8000/ | grep 'Version '
+
+I can run that on a machine with no desktop, save the
+output or compare it with a previous run. For a reader
+exploring an unfamiliar site, clickable links are easier.
+Giving those up is a real cost of plain text.
+
+Security by design
+------------------------------------------------------------
+
+I generate the pages before anyone requests them. The
+middleware selects a file. It has no database to query and
+no templates to render. The browser runs no JavaScript.
+
+I still need to protect the path from my keyboard to the
+reader. A change to the source, the build tools or the
+deployment settings can change what I publish.
+
+ADR-001 / Write in UTF-8 plain text
+------------------------------------------------------------
+
+Accepted · 2026-12-24 · Partly superseded by ADR-004
+
+Context
+I want a diagram to look the way I drew it. With curl,
+Markdown punctuation stays visible. On GitHub, a row of
+dashes in a Markdown file can turn the preceding line into a
+heading.
+
+Decision
+I write the pages in UTF-8 .txt files under content/. I keep
+README.md in Markdown for GitHub. It points here and stays
+out of the site build.
+
+Consequences
+The reader's font determines how well diagrams line up. I
+originally served plain text to everyone, including on
+errors. ADR-004 adds clickable links for browsers while
+keeping the same text sources.
+
+ADR-002 / Build with Python 3
+------------------------------------------------------------
+
+Accepted · 2026-12-25 · Tested locally
+
+Context
+The original shell script copied three files. I now need to
+generate multiple formats and language paths. I want to keep
+the build portable across macOS, Linux and Windows.
+
+Decision
+I use the Python standard library. PAGES in build.py lists
+each published source and its URL. A draft can stay in
+content/ without appearing on the site. Anyone with access
+to the repository can still read a committed draft.
+
+The build generates index.txt and index.html for each page,
+plus 404.txt, 404.html and _headers at the root of public/.
+
+Consequences
+I add new pages to PAGES by hand. Missing sources and
+duplicate output paths stop the build before it clears
+public/. The final replacement is not atomic. A failure
+during that step can leave public/ incomplete.
+
+ADR-003 / Publish through Git
+------------------------------------------------------------
+
+Accepted · 2026-12-25 · First deployment of v2 pending
+
+Context
+I want to publish the same way from any machine and know
+which revision produced a given deployment.
+
+Decision
+I keep the GitHub integration for STR4T0TT0/publishing.
+Cloudflare Pages runs python3 build.py and publishes public/
+from the repository root.
+
+    main        staging.str4t0tt0.com
+    production  str4t0tt0.com
+
+I check main on staging before promoting a revision to
+production. Other preview branches have their own URLs.
+
+Consequences
+The two environments share the build settings. I have frozen
+the old production branch during migration. Rebuilding the
+old site would require restoring npm run build and dist. A
+new build runs for each environment, so I check the live
+result after promotion.
+
+ADR-004 / One URL, two representations
+------------------------------------------------------------
+
+Accepted · 2026-12-25 · Tested locally
+
+Context
+I want to share one URL that I can open on a phone or fetch
+from a terminal.
+
+Decision
+For page URLs ending in /, I serve HTML when Accept contains
+the literal string text/html. Otherwise I serve plain text.
+This includes the default curl request. I can also fetch
+index.txt directly.
+
+I escape the source text before adding HTML links. The home
+and error pages use {{PUBLIC_SITE_URL}} in their curl
+examples. I substitute the environment's URL at build time.
+Locally it defaults to http://127.0.0.1:8000.
+
+Consequences
+The text copy preserves the source bytes except for that
+substitution. My simple Accept check ignores preference
+weights. Even text/html;q=0 selects HTML. I accept that
+limitation for the browser and curl clients I test.
+
+ADR-005 / Navigation and stable URLs
+------------------------------------------------------------
+
+Accepted · 2026-12-25 · Partly implemented
+
+Context
+I want a saved command to keep working when I move an
+article to another topic.
+
+Decision
+The root / is a short help page in English. Its CONTENTS
+section links to these paths in a browser.
+
+    /reference/          One multilingual test page
+    /en/architecture/    English
+    /fr/architecture/    French
+
+English is the default. I use a permanent, site-wide English
+identifier with lowercase ASCII letters and hyphens.
+Translations share the identifier. Only the language prefix
+changes. I publish available translations and return 404 for
+a missing one. I use no geolocation or automatic language
+redirect.
+
+Consequences
+I keep classification out of URLs. I plan to support up to
+three topic levels and cross-cutting tags. Automatic
+discovery and site-wide identifier checks are still pending.
+
+ADR-006 / Read-only HTTP interface
+------------------------------------------------------------
+
+Accepted · 2026-12-25 · Tested locally
+
+Context
+A reader who follows a broken link needs a way home. A
+client using an unsupported method needs to know which
+methods it can use.
+
+Decision
+In functions/_middleware.js I allow GET and HEAD. HEAD
+returns no body. I reject other methods reaching the
+middleware before looking up a file.
+
+    405 Method Not Allowed
+    Allow: GET, HEAD
+
+For a missing page I preserve HTTP 404 in both formats. One
+source provides the diagram and all six messages. The HTML
+page includes a link home. The text response includes the
+curl command.
+
+Consequences
+I set Cache-Control: no-store and X-Content-Type-Options:
+nosniff for the pilot. Negotiated responses include Vary:
+Accept. I also set the static defaults in _headers. Requests
+handled by the function count towards the Workers quota.
+Rejecting OPTIONS rules out CORS preflight requests.
+
+ADR-007 / Preview with Wrangler
+------------------------------------------------------------
+
+Accepted · 2026-12-25 · Tested locally on macOS
+
+Context
+The Python preview server forced plain text. Reproducing the
+middleware in Python would leave me with two implementations
+to maintain.
+
+Decision
+I run the Pages middleware locally with Wrangler. From the
+project root I use
+
+    python3 build.py
+    npx wrangler@4.177.0 pages dev public \
+      --ip 127.0.0.1 --port 8000 \
+      --compatibility-date=2026-12-17
+
+Consequences
+The preview requires Node.js and npm. I pin the CLI version
+and compatibility date to make changes deliberate. The
+Python build remains independent of Wrangler.
+
+Next check on staging
+------------------------------------------------------------
+
+I will alternate HTML and text requests to /reference/,
+compare the text with its source and check the links. I will
+verify the staging URL in the home and error pages, a 404
+for /de/architecture/ in both formats, an empty body for
+HEAD and a 405 for POST.

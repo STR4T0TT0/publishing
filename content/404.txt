@@ -1,0 +1,29 @@
+STR4T0TT0
+Infrastructure. Security. Engineering.
+
+----------------------------------------
+
+██   ██  ██████  ██   ██
+██   ██ ██    ██ ██   ██
+███████ ██    ██ ███████
+     ██ ██    ██      ██
+     ██  ██████       ██
+
+     ┌─────┐          ┌─────┐
+─────┤ ETH ├──╴    ╶──┤ ETH ├─────
+     └─────┘          └─────┘
+
+        Have you tried DNS?
+
+----------------------------------------
+
+EN  Page not found.
+FR  Page introuvable.
+DE  Seite nicht gefunden.
+IT  Pagina non trovata.
+RU  Страница не найдена.
+ZH  页面未找到。
+
+----------------------------------------
+
+$ curl {{PUBLIC_SITE_URL}}/

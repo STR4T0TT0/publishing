@@ -1,0 +1,159 @@
+STR4T0TT0 / Rendering reference
+========================================
+
+One page, six writing samples.
+Compare the same file in a terminal
+and a browser. Start at 40 columns.
+
+01 / Width and alignment
+----------------------------------------
+
+Count the four leading spaces.
+The final digit marks column 40.
+The vertical bars should line up.
+
+    123456789012345678901234567890123456
+    |                                  |
+    | left                       right |
+    |__________________________________|
+
+02 / Character sets
+----------------------------------------
+
+EN  English
+
+    The quick brown fox jumps over
+    the lazy dog.
+
+    abcdefghijklmnopqrstuvwxyz
+    ABCDEFGHIJKLMNOPQRSTUVWXYZ
+
+FR  Français
+
+    À l’hôtel de L’Haÿ-les-Roses, où
+    se tenait la fête de Noël, François
+    et Anaïs ont été classés ex æquo
+    avec Saül grâce à leur gâteau en
+    forme de cœur, fourré de crème
+    fraîche et de mûres.
+
+    à â æ ç é è ê ë î ï ô œ ù û ü ÿ
+    À Â Æ Ç É È Ê Ë Î Ï Ô Œ Ù Û Ü Ÿ
+
+DE  Deutsch
+
+    Zwölf große Bücher über ägyptische
+    Könige liegen auf dem Tisch.
+
+    ä ö ü ß
+    Ä Ö Ü ẞ
+
+IT  Italiano
+
+    Perché lunedì andrò in città,
+    prenderò un caffè e non tornerò
+    più.
+
+    à è é ì ò ù
+    À È É Ì Ò Ù
+
+RU  Русский
+
+    Съешь же ещё этих мягких французских
+    булок, да выпей чаю.
+
+    ё й ъ ы ь э ю я
+    Ё Й Ъ Ы Ь Э Ю Я
+
+ZH  简体中文
+
+    千字文 / Thousand Character Classic
+    Opening lines in simplified Chinese
+
+    天地玄黄，宇宙洪荒。
+    日月盈昃，辰宿列张。
+    寒来暑往，秋收冬藏。
+    闰余成岁，律吕调阳。
+    云腾致雨，露结为霜。
+    金生丽水，玉出昆冈。
+
+Each Chinese line has eight characters
+and two punctuation marks. The commas
+and full stops should line up.
+
+Unicode normalization
+
+    NFC  | é   ü   ñ   Å |
+    NFD  | é   ü   ñ   Å |
+
+The accents should look alike. The
+right bars should align even though
+the second row uses combining marks.
+
+Symbols     → ← ↑ ↓ ± × ÷ ≤ ≥
+Literal     <tag> & "quotes" # $ %
+
+03 / Sample data
+----------------------------------------
+
+Each bar contains 12 cells. The right
+brackets should line up in both sets.
+
+    25%  [###---------]
+    50%  [######------]
+    75%  [#########---]
+
+    25%  [███░░░░░░░░░]
+    50%  [██████░░░░░░]
+    75%  [█████████░░░]
+
+Trend   ▁▂▄█▆▃▁
+Values  1 2 4 8 6 3 1
+
+04 / Network diagram
+----------------------------------------
+
+    ┌────────┐      ┌────────┐
+    │ client │─────→│ server │
+    └────────┘      └────────┘
+
+One client sends a request to one
+server. Check all four corners of
+each box and the arrow between them.
+
+05 / Code and indentation
+----------------------------------------
+
+    for code in (200, 404):
+        print(code)
+
+The second line starts four spaces
+further right than the first.
+
+06 / Local HTTP checks
+----------------------------------------
+
+With Wrangler running, open a second
+terminal and check both responses.
+
+    base=http://127.0.0.1:8000
+    curl -i "$base/"
+    curl -i "$base/missing"
+
+    Path        Status  Body
+    /           200     index.txt
+    /missing    404     404.txt
+
+Both responses should contain
+
+    Content-Type: text/plain; charset=utf-8
+
+07 / Deliberate overflow
+----------------------------------------
+
+The header above exceeds 40 columns.
+The next line is exactly 80 ASCII
+characters. At 40 columns it may wrap.
+At 80 it should fit on one line.
+
+12345678901234567890123456789012345678901234567890123456789012345678901234567890

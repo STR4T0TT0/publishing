@@ -1,0 +1,245 @@
+STR4T0TT0 / Architecture
+============================================================
+
+Que se passe-t-il quand on retire tout ce qu’on croyait
+indispensable ?
+
+Je passais plus de temps à soigner la présentation du site
+qu’à faire des recherches techniques et à écrire. C’était
+une bonne raison de repartir de zéro. La curiosité a fait le
+reste. Si je me passais du framework, du CMS et des outils
+propres à un éditeur, qu’est-ce qui me manquerait vraiment ?
+
+Lire depuis le terminal
+------------------------------------------------------------
+
+Quand je connais déjà l’URL, le terminal est parfois le
+chemin le plus court pour retrouver la ligne qui
+m’intéresse. Pendant mes tests en local, je peux vérifier la
+version du site sans quitter ma session SSH.
+
+    curl -fsS http://127.0.0.1:8000/ | grep 'Version '
+
+Je peux exécuter cette commande sur une machine sans
+interface graphique, enregistrer le résultat ou le comparer
+au précédent. En revanche, pour découvrir un site, les liens
+cliquables facilitent la navigation. C’est l’un des
+avantages auxquels je renonce avec le texte brut.
+
+La sécurité dès la conception
+------------------------------------------------------------
+
+Je génère les pages à l’avance. Le middleware choisit un
+fichier sans interroger de base de données ni exécuter de
+modèle. Le navigateur n’exécute aucun JavaScript.
+
+Je dois toujours protéger la chaîne de publication, de mon
+clavier au lecteur. Une modification des sources, des outils
+de génération ou des paramètres de déploiement peut changer
+ce que je publie.
+
+ADR-001 / Écrire en texte brut UTF-8
+------------------------------------------------------------
+
+Décision du 2026-12-24 · En partie remplacée par ADR-004
+
+Contexte
+Je veux retrouver à l’écran le schéma que j’ai dessiné. Avec
+curl, les marques du Markdown restent visibles. Sur GitHub,
+une ligne de tirets dans un fichier Markdown peut
+transformer la ligne précédente en titre.
+
+Décision
+J’écris mes pages dans des fichiers .txt en UTF-8 sous
+content/. Je garde README.md en Markdown pour GitHub. Il
+oriente le lecteur vers cette page et reste en dehors du
+site généré.
+
+Conséquences
+L’alignement des schémas dépend de la police du lecteur. Au
+départ, je servais du texte brut à tous les clients, y
+compris pour les erreurs. L’ADR-004 ajoute des liens
+cliquables dans le navigateur à partir des mêmes sources.
+
+ADR-002 / Générer le site avec Python 3
+------------------------------------------------------------
+
+Décision du 2026-12-25 · Testée en local
+
+Contexte
+Mon script shell initial copiait trois fichiers. Je dois
+désormais gérer plusieurs formats et des chemins par langue.
+Je veux pouvoir générer le site sous macOS, Linux et
+Windows.
+
+Décision
+J’utilise la bibliothèque standard de Python. Dans build.py,
+la liste PAGES associe chaque source publiée à son URL. Un
+brouillon peut rester dans content/ sans apparaître sur le
+site. Si je le versionne, toute personne ayant accès au
+dépôt pourra le lire.
+
+Je génère index.txt et index.html pour chaque page, ainsi
+que 404.txt, 404.html et _headers à la racine de public/.
+
+Conséquences
+J’ajoute les pages à la main dans PAGES. Une source absente
+ou deux pages ayant le même chemin de sortie arrêtent la
+génération avant le nettoyage de public/. Le remplacement
+final n’est pas atomique. Une interruption à ce stade peut
+laisser public/ incomplet.
+
+ADR-003 / Publier avec Git
+------------------------------------------------------------
+
+Décision du 2026-12-25 · Premier déploiement v2 à venir
+
+Contexte
+Je veux publier de la même façon depuis chaque machine et
+savoir quelle révision a servi à chaque déploiement.
+
+Décision
+Je conserve la liaison GitHub de STR4T0TT0/publishing avec
+Cloudflare Pages. Depuis la racine du dépôt, Pages exécute
+python3 build.py et publie le contenu de public/.
+
+    main        staging.str4t0tt0.com
+    production  str4t0tt0.com
+
+Je vérifie la révision de main en préproduction avant de la
+promouvoir sur production. Les autres branches de
+prévisualisation disposent de leurs propres URL.
+
+Conséquences
+Les deux environnements partagent la configuration de
+génération. Je gèle l’ancienne branche de production pendant
+la migration. Pour reconstruire l’ancien site, il faudrait
+rétablir npm run build et dist. Chaque environnement génère
+ses fichiers séparément. Je vérifie donc le résultat après
+la mise en production.
+
+ADR-004 / Une URL, deux représentations
+------------------------------------------------------------
+
+Décision du 2026-12-25 · Testée en local
+
+Contexte
+Je veux partager une seule URL que je peux ouvrir sur mon
+téléphone ou consulter depuis un terminal.
+
+Décision
+Pour les pages dont l’URL se termine par /, je sers du HTML
+si l’en-tête Accept contient la chaîne exacte text/html.
+Dans les autres cas, notamment avec curl par défaut, je sers
+du texte brut. Je peux aussi demander index.txt directement.
+
+J’échappe les caractères réservés du texte avant d’ajouter
+les liens HTML. Sur l’accueil et la 404, je remplace
+{{PUBLIC_SITE_URL}} dans les exemples curl par l’URL de
+l’environnement lors de la génération. En local, la valeur
+par défaut est http://127.0.0.1:8000.
+
+Conséquences
+La copie texte conserve chaque octet de la source, à cette
+substitution près. Mon test sur Accept ignore les
+pondérations. Même text/html;q=0 sélectionne le HTML.
+J’accepte cette limite pour les usages que je teste dans le
+navigateur et avec curl.
+
+ADR-005 / Navigation et stabilité des URL
+------------------------------------------------------------
+
+Décision du 2026-12-25 · Mise en œuvre partielle
+
+Contexte
+Je veux qu’une commande enregistrée dans mes notes reste
+valable si je reclasse un article.
+
+Décision
+La racine / propose une aide courte en anglais. Dans le
+navigateur, la section CONTENTS donne accès à ces pages.
+
+    /reference/          Page de test multilingue unique
+    /en/architecture/    Anglais
+    /fr/architecture/    Français
+
+L’anglais est la langue par défaut. J’attribue à chaque page
+un identifiant anglais permanent, unique sur le site, en
+minuscules ASCII avec des tirets. Les traductions partagent
+cet identifiant. Seul le préfixe de langue change. Je publie
+les traductions disponibles. Une traduction absente renvoie
+une 404. Je n’utilise ni géolocalisation ni redirection
+linguistique automatique.
+
+Conséquences
+Je sépare la classification des URL. Je prévois jusqu’à
+trois niveaux thématiques et des tags transversaux. La
+découverte automatique des contenus et le contrôle global
+des identifiants restent à réaliser.
+
+ADR-006 / Interface HTTP en lecture seule
+------------------------------------------------------------
+
+Décision du 2026-12-25 · Testée en local
+
+Contexte
+Un lecteur qui suit un lien cassé doit pouvoir retrouver
+l’accueil. Un client qui emploie une méthode refusée doit
+savoir lesquelles sont autorisées.
+
+Décision
+Dans functions/_middleware.js, j’autorise GET et HEAD. HEAD
+renvoie les en-têtes sans corps de réponse. Je refuse toute
+autre méthode reçue par le middleware avant la recherche du
+fichier.
+
+    405 Method Not Allowed
+    Allow: GET, HEAD
+
+Pour une page absente, je conserve le statut HTTP 404 dans
+les deux formats. Une seule source contient le dessin et les
+six messages. La page HTML propose un lien vers l’accueil.
+La réponse texte indique la commande curl.
+
+Conséquences
+Pendant le pilote, j’applique Cache-Control: no-store et
+X-Content-Type-Options: nosniff. Les réponses négociées
+incluent Vary: Accept. Je définis aussi les règles statiques
+dans _headers. Les appels à la fonction comptent dans le
+quota Workers. Le refus d’OPTIONS bloque les requêtes
+préliminaires CORS.
+
+ADR-007 / Prévisualiser avec Wrangler
+------------------------------------------------------------
+
+Décision du 2026-12-25 · Testée en local sous macOS
+
+Contexte
+Le serveur Python imposait le texte brut. Reproduire le
+middleware en Python m’aurait obligé à maintenir deux
+implémentations.
+
+Décision
+J’exécute le middleware Pages en local avec Wrangler. Depuis
+la racine du projet, je lance ces commandes.
+
+    python3 build.py
+    npx wrangler@4.177.0 pages dev public \
+      --ip 127.0.0.1 --port 8000 \
+      --compatibility-date=2026-12-17
+
+Conséquences
+La prévisualisation nécessite Node.js et npm. Je fixe la
+version de Wrangler et la date de compatibilité pour choisir
+quand les faire évoluer. La génération Python reste
+indépendante de Wrangler.
+
+Prochaine vérification en préproduction
+------------------------------------------------------------
+
+J’alternerai les demandes HTML et texte sur /reference/,
+comparerai le texte à sa source et vérifierai les liens. Je
+contrôlerai l’URL de préproduction sur l’accueil et la page
+d’erreur, le statut 404 pour /de/architecture/ dans les deux
+formats, l’absence de corps pour HEAD et la réponse 405 pour
+POST.
