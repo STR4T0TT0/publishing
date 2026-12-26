@@ -1,0 +1,88 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  font: 1rem/1.5 monospace;
+  margin: clamp(0.75rem, 3vw, 2rem);
+  max-width: 80ch;
+  overflow-wrap: anywhere;
+}
+
+nav {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 2ch;
+}
+
+nav a {
+  padding-block: 0.45em;
+}
+
+p, h1, h2, h3, pre, .intro, .rule {
+  margin: 1.5em 0 0;
+  font: inherit;
+}
+
+p {
+  max-width: 64ch;
+}
+
+h1, h2, h3 {
+  font-weight: bold;
+}
+
+h1 + .rule, h2 + .rule, h3 + p, main > :first-child {
+  margin-top: 0;
+}
+
+.rule {
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.intro {
+  white-space: pre-wrap;
+}
+
+main > pre {
+  overflow-x: auto;
+}
+
+main > pre:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+span.logo {
+  display: inline-block;
+  vertical-align: top;
+  line-height: 1;
+}
+
+.wordmark {
+  container-type: inline-size;
+}
+
+.wordmark pre {
+  margin: 0;
+  line-height: 1;
+}
+
+.wordmark .compact {
+  font-size: min(1em, 2.88cqi);
+}
+
+.wordmark .standard {
+  display: none;
+}
+
+@container (min-width: 75ch) {
+  .wordmark .compact {
+    display: none;
+  }
+
+  .wordmark .standard {
+    display: block;
+  }
+}
