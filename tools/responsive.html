@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>STR4T0TT0 · Contrôle responsive</title>
+<style>
+  :root { color-scheme: light dark; --accent: light-dark(#00674f,#6de4bb); --bad: light-dark(#a52517,#ff9783); }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 1440px; padding: clamp(14px,3vw,42px); font: 16px/1.5 system-ui; }
+  header, nav { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+  header { justify-content: space-between; }
+  h1 { font-size: clamp(1.4rem,3vw,2rem); margin: 0; letter-spacing: -.035em; }
+  strong, .ok { color: var(--accent); }
+  .bad { color: var(--bad); }
+  button, select, input { font: inherit; color: inherit; background: transparent; padding: .35rem .65rem; border: 1px solid #8889; border-radius: 5px; max-width: 100%; }
+  button, select { cursor: pointer; }
+  button:not(:disabled):hover { border-color: var(--accent); }
+  button:disabled { opacity: .5; }
+  input[type=number] { width: 5.7em; }
+  input[type=range], progress { accent-color: var(--accent); }
+  input[type=range] { flex: 1 1 135px; }
+  progress { display: block; width: 100%; height: .6rem; margin: .55rem 0 1rem; }
+  .scroll { overflow: auto; margin: .75rem 0; }
+  table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+  th, td { padding: .4em .8em .4em 0; border-bottom: 1px solid #8885; white-space: nowrap; }
+  td button { font: 1em monospace; }
+  p { margin: .7rem 0; }
+  small { opacity: .8; }
+  details { margin-bottom: 1rem; }
+  summary { cursor: pointer; }
+  iframe { box-sizing: content-box; display: block; border: 0; height: 600px; }
+  #preview { outline: 1px solid #8889; outline-offset: -1px; }
+  #bench { position: fixed; left: -4000px; top: 0; pointer-events: none; opacity: 0; }
+  #issues button { margin: .25rem; text-align: left; }
+  #reading { font-family: monospace; overflow-wrap: anywhere; }
+</style>
+<header><div><strong>STR4T0TT0 / QA</strong><h1>Contrôle responsive</h1></div>
+<nav><button id="run" disabled>Relancer</button><button id="save" disabled>Exporter JSON</button></nav></header>
+<p id="status" role="status">Préparation des pages…</p>
+<progress id="progress" value="0" max="1"></progress>
+<div class="scroll"><table>
+<thead><tr><th>Page</th><th>Largeurs testées</th><th>En défaut</th><th>Avec défilement technique</th><th>État</th></tr></thead>
+<tbody id="results"></tbody></table></div>
+<div id="issues"></div>
+<details><summary>Que mesure le contrôle ?</summary>
+<p>Chaque page est testée de 320 à 1 280 px inclus, par pas de 1 px, sur 600 px de haut. Un défilement horizontal à l’intérieur d’un bloc technique est autorisé. Les séparateurs décoratifs sont ignorés.</p>
+<p>Les contrôles portent sur la largeur globale, les contenus rognés, les blocs préformatés et les dimensions du logo. Les liens sont désactivés. Vérifie visuellement les raccords Unicode, les retours à la ligne et la lisibilité. Ce rapport contient une copie du dernier build. Régénère-le après chaque changement.</p></details>
+<nav>
+<select id="page" aria-label="Page à examiner"></select>
+<label>Largeur <input id="width" type="number" min="320" max="1920" value="390"> px</label>
+<input id="slider" aria-label="Largeur du cadre" type="range" min="320" max="1920" value="390">
+<button data-size="320">320</button><button data-size="390">390</button><button data-size="430">430</button><button data-size="768">768</button><button data-size="1280">1280</button>
+</nav>
+<p id="reading"></p>
+<div class="scroll"><iframe id="preview" title="Page sélectionnée" sandbox="allow-same-origin"></iframe></div>
+<small>La barre sous le cadre permet de parcourir un aperçu plus large que la fenêtre.</small>
+<iframe id="bench" title="Mesure automatique" aria-hidden="true" tabindex="-1" sandbox="allow-same-origin"></iframe>
+<script>
+const pages = __PAGES__;
+const el = id => document.getElementById(id);
+const tick = () => new Promise(resolve => requestAnimationFrame(resolve));
+const first = 320, last = 1280, count = last - first + 1;
+const total = Object.keys(pages).length * count;
+let report, preview, generation = 0;
+
+async function load(frame, path) {
+  const ready = new Promise((resolve, reject) => {
+    const timeout = setTimeout(() => reject(Error('Chargement trop long')), 15000);
+    frame.onload = () => { clearTimeout(timeout); resolve(); };
+  });
+  frame.srcdoc = pages[path];
+  await ready;
+  const doc = frame.contentDocument;
+  if (!doc?.querySelector('main') || !doc.querySelector('style')?.sheet) throw Error('Page ou CSS inaccessible');
+  doc.addEventListener('click', event => event.preventDefault(), true);
+  await doc.fonts.ready;
+  const blocks = Array.from(doc.querySelectorAll('nav, main, main > :not(.rule, .wordmark), nav a, main .intro a'));
+  const box = doc.querySelector('.wordmark');
+  const logos = box ? Array.from(box.querySelectorAll('pre')) : [];
+  return {frame, path, doc, blocks, box, logos};
+}
+
+function measure(site, width) {
+  const {frame, doc, blocks, box, logos, path} = site;
+  frame.style.width = width + 'px';
+  const root = doc.documentElement;
+  if (frame.clientWidth !== width || !root.clientWidth || Math.abs(frame.contentWindow.innerWidth - width) > 1)
+    throw Error('Largeur du cadre non appliquée à ' + width + ' px');
+  const errors = [];
+  let scroll = 0;
+  const excess = root.scrollWidth - root.clientWidth;
+  if (excess > 0) errors.push('Page +' + excess + ' px');
+  for (const [i, node] of blocks.entries()) {
+    const rect = node.getBoundingClientRect();
+    const label = node.localName + ' [' + (i + 1) + '] ' + node.textContent.trim().slice(0, 24);
+    if (!rect.height && node.textContent.trim()) { errors.push(label + ' masqué'); continue; }
+    if (rect.left < -1 || rect.right > root.clientWidth + 1) errors.push(label + ' hors cadre');
+    if (!node.clientWidth) continue;
+    const dx = node.scrollWidth - node.clientWidth;
+    const dy = node.scrollHeight - node.clientHeight;
+    if (dx > 0 || dy > 1 || node.localName === 'pre') {
+      const css = frame.contentWindow.getComputedStyle(node);
+      const technical = node.matches('main > pre');
+      if (technical && css.whiteSpace !== 'pre') errors.push(label + ' lignes non préservées');
+      if (dx > 0) {
+        if (technical && ['auto','scroll'].includes(css.overflowX)) scroll++;
+        else errors.push(label + ' largeur +' + dx + ' px');
+      }
+      if (dy > 1 && (technical || ['clip','hidden'].includes(css.overflowY))) errors.push(label + ' hauteur +' + dy + ' px');
+    }
+  }
+  if (box || path === '/') {
+    const visible = logos.filter(node => node.getClientRects().length);
+    if (visible.length !== 1) errors.push('Logo absent ou multiple');
+    else {
+      const node = visible[0], size = node.classList.contains('compact') ? 5 : 7;
+      const lines = node.textContent.split('\n');
+      const range = doc.createRange();
+      range.selectNodeContents(node);
+      const ink = range.getBoundingClientRect(), bounds = box.getBoundingClientRect();
+      if (lines.length !== size || lines.some(line => [...line].length !== 9 * size + 8)) errors.push('Grille du logo');
+      if (ink.left < bounds.left - .5 || ink.right > bounds.right + .5 || node.scrollWidth > node.clientWidth)
+        errors.push('Largeur du logo');
+      const lineHeight = parseFloat(frame.contentWindow.getComputedStyle(node).lineHeight);
+      if (node.scrollHeight > node.clientHeight || node.clientHeight + 1 < lineHeight * size)
+        errors.push('Hauteur du logo');
+    }
+  }
+  return {width, errors, scroll};
+}
+
+function resize(value) {
+  const width = Math.max(first, Math.min(1920, Math.round(Number(value))));
+  el('slider').value = el('width').value = width;
+  if (!preview) return;
+  try {
+    const {errors, scroll} = measure(preview, width);
+    el('reading').className = errors.length ? 'bad' : 'ok';
+    el('reading').textContent = errors.length ? errors.join(' · ') : 'OK · Blocs techniques défilables — ' + scroll;
+  } catch (e) { el('reading').textContent = e.message; }
+}
+
+async function show(path, width) {
+  const token = ++generation;
+  el('page').value = path;
+  preview = null;
+  const frame = el('preview').cloneNode(false);
+  frame.removeAttribute('srcdoc');
+  el('preview').replaceWith(frame);
+  resize(width);
+  frame.style.width = el('width').value + 'px';
+  try {
+    const site = await load(frame, path);
+    if (token !== generation) return;
+    preview = site;
+    resize(el('width').value);
+  } catch (e) { if (token === generation) el('reading').textContent = e.message; }
+}
+
+function button(text, action) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  b.onclick = action;
+  return b;
+}
+
+async function scan() {
+  el('run').disabled = el('save').disabled = true;
+  el('issues').replaceChildren();
+  el('results').replaceChildren();
+  el('progress').max = total;
+  el('progress').value = 0;
+  report = {browser: navigator.userAgent, time: new Date().toISOString(), first, last, pages: []};
+  let done = 0, failed = 0;
+  const rows = Object.keys(pages).map(path => {
+    const row = el('results').insertRow();
+    const cells = Array.from({length:5}, () => row.insertCell());
+    cells[0].append(button(path, () => show(path, el('width').value)));
+    cells[4].textContent = 'En attente';
+    return {path, cells};
+  });
+  try {
+    for (const {path,cells} of rows) {
+      cells[4].textContent = 'En cours';
+      el('status').textContent = 'Mesure de ' + path + ' · ' + first + ' à ' + last + ' px';
+      const site = await load(el('bench'), path);
+      const result = {path, tested:0, localScroll:0, failures:[]};
+      report.pages.push(result);
+      for (let width = first; width <= last; width++) {
+        const m = measure(site, width);
+        result.tested++;
+        done++;
+        if (m.scroll) result.localScroll++;
+        if (m.errors.length) { result.failures.push(m); failed++; }
+        if (width % 16 === 0 || width === last) {
+          el('progress').value = done;
+          cells[1].textContent = result.tested + ' / ' + count;
+          cells[2].textContent = result.failures.length;
+          cells[3].textContent = result.localScroll;
+          await tick();
+        }
+      }
+      const failures = result.failures;
+      cells[4].textContent = failures.length ? 'FAIL' : 'PASS';
+      cells[4].className = failures.length ? 'bad' : 'ok';
+      if (failures.length) {
+        const detail = document.createElement('details');
+        const title = document.createElement('summary');
+        title.textContent = path + ' · ' + failures.length + ' largeurs en défaut';
+        detail.append(title);
+        for (const m of failures) detail.append(button(m.width + ' px · ' + m.errors.join(', '), () => show(path,m.width)));
+        el('issues').append(detail);
+      }
+    }
+    el('status').textContent = (done - failed) + ' / ' + total + ' contrôles réussis · ' + failed + ' en défaut';
+    el('save').disabled = false;
+  } catch (e) {
+    el('status').textContent = 'Contrôle interrompu après ' + done + ' mesures — ' + e.message;
+  } finally { el('run').disabled = false; }
+}
+
+el('save').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(report,null,2)], {type:'application/json'}));
+  a.download = 'responsive-results.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+for (const path of Object.keys(pages)) el('page').add(new Option(path,path));
+el('page').onchange = () => show(el('page').value, el('width').value);
+for (const b of document.querySelectorAll('[data-size]')) b.onclick = () => resize(b.dataset.size);
+el('slider').oninput = e => resize(e.target.value);
+el('width').onchange = e => resize(e.target.value);
+el('run').onclick = scan;
+show('/',390);
+scan();
+</script>
+</html>
